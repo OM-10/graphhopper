@@ -1,5 +1,7 @@
 # GraphHopper Routing Engine - Custom (cranc)
 
+TODO: Update spec
+
 ![Build Status](https://github.com/graphhopper/graphhopper/actions/workflows/build.yml/badge.svg?branch=master)
 
 GraphHopper is a fast and memory-efficient routing engine released under Apache License 2.0.
