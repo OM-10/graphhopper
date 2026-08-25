@@ -19,8 +19,11 @@
 package com.graphhopper.routing;
 
 import com.graphhopper.config.Profile;
+import com.graphhopper.routing.ev.AadtVolume;
 import com.graphhopper.routing.ev.BooleanEncodedValue;
+import com.graphhopper.routing.ev.Orientation;
 import com.graphhopper.routing.ev.TurnRestriction;
+import com.graphhopper.routing.util.AadtJunctionTurnPenaltyMapping;
 import com.graphhopper.routing.util.EncodingManager;
 import com.graphhopper.routing.weighting.DefaultTurnCostProvider;
 import com.graphhopper.routing.weighting.TurnCostProvider;
@@ -30,6 +33,7 @@ import com.graphhopper.storage.BaseGraph;
 import com.graphhopper.util.CustomModel;
 import com.graphhopper.util.PMap;
 import com.graphhopper.util.Parameters;
+import com.graphhopper.util.TurnCostConfig;
 import com.graphhopper.util.TurnCostsConfig;
 
 import static com.graphhopper.routing.weighting.TurnCostProvider.NO_TURN_COST_PROVIDER;
@@ -77,7 +81,12 @@ public class DefaultWeightingFactory implements WeightingFactory {
                     throw new IllegalArgumentException("Cannot find turn restriction encoded value for " + profile.getName());
                 int uTurnCosts = hints.getInt(Parameters.Routing.U_TURN_COSTS, profile.getTurnCostsConfig().getUTurnCosts());
                 TurnCostsConfig tcConfig = new TurnCostsConfig(profile.getTurnCostsConfig()).setUTurnCosts(uTurnCosts);
-                turnCostProvider = new DefaultTurnCostProvider(turnRestrictionEnc, graph, tcConfig, parameters.getTurnPenaltyMapping());
+                CustomWeighting.TurnPenaltyMapping turnPenaltyMapping = parameters.getTurnPenaltyMapping();
+                if (encodingManager.hasEncodedValue(AadtVolume.KEY) && encodingManager.hasEncodedValue(Orientation.KEY)) {
+                    turnPenaltyMapping = new AadtJunctionTurnPenaltyMapping(graph, encodingManager,
+                            new TurnCostConfig(), turnPenaltyMapping);
+                }
+                turnCostProvider = new DefaultTurnCostProvider(turnRestrictionEnc, graph, tcConfig, turnPenaltyMapping);
             } else {
                 if (!mergedCustomModel.getTurnPenalty().isEmpty() && !disableTurnCosts)
                     throw new IllegalArgumentException("The turn_penalty feature is not supported for " + profile.getName() + ". You have to enable this in 'turn_costs' in config.yml.");

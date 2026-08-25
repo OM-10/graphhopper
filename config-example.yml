@@ -44,6 +44,19 @@ graphhopper:
    - name: bike
      custom_model_files: [bike.json, bike_elevation.json]
 
+   - name: eac
+     custom_model_files: [eac.json, bike_elevation.json]
+
+   - name: ibc
+     turn_costs:
+       vehicle_types: [bicycle]
+       u_turn_costs: 60
+       allow_turn_penalty_in_request: true
+     custom_model_files: [ibc.json, avoid_turns.json, bike_elevation.json]
+
+   - name: saf
+     custom_model_files: [saf.json, bike_elevation.json]
+
 #   Uncomment the following in-built profiles if you want more profiles. After you start GraphHopper it will print which encoded values you'll have to add to graph.encoded_values in this config file.
 #
 #    - name: racingbike
@@ -112,7 +125,11 @@ graphhopper:
   graph.encoded_values: |
     car_access, car_average_speed, country, road_class, roundabout, max_speed, road_environment,
     foot_access, foot_average_speed, foot_priority, foot_road_access, hike_rating, average_slope,
-    bike_access, bike_average_speed, bike_priority, bike_road_access, bike_network, mtb_rating, ferry_speed
+    bike_access, bike_average_speed, bike_priority, bike_road_access, bike_network, mtb_rating, ferry_speed,
+    eac_access, eac_average_speed, eac_priority,
+    ibc_access, ibc_average_speed, ibc_priority,
+    saf_access, saf_average_speed, saf_priority,
+    aadt_volume, orientation, lts
 
   #### Speed, hybrid and flexible mode ####
 

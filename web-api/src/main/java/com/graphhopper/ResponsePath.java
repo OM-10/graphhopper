@@ -50,6 +50,14 @@ public class ResponsePath {
     private final Map<String, List<PathDetail>> pathDetails = new HashMap<>();
     private BigDecimal fare;
     private boolean impossible = false;
+    private double distanceOfLts1Ways;
+    private float lts1WaysPercentage;
+    private double distanceOfLts2Ways;
+    private float lts2WaysPercentage;
+    private double distanceOfLts3Ways;
+    private float lts3WaysPercentage;
+    private double distanceOfLts4Ways;
+    private float lts4WaysPercentage;
 
     /**
      * @return the description of this route alternative to make it meaningful for the user e.g. it
@@ -334,5 +342,69 @@ public class ResponsePath {
 
     public void setImpossible(boolean impossible) {
         this.impossible = impossible;
+    }
+
+    public double getDistanceOfLts1Ways() {
+        return distanceOfLts1Ways;
+    }
+
+    public void setDistanceOfLts1Ways(double distanceOfLts1Ways) {
+        this.distanceOfLts1Ways = distanceOfLts1Ways;
+    }
+
+    public float getLts1WaysPercentage() {
+        return lts1WaysPercentage;
+    }
+
+    public void setLts1WaysPercentage(float lts1WaysPercentage) {
+        this.lts1WaysPercentage = lts1WaysPercentage;
+    }
+
+    public double getDistanceOfLts2Ways() {
+        return distanceOfLts2Ways;
+    }
+
+    public void setDistanceOfLts2Ways(double distanceOfLts2Ways) {
+        this.distanceOfLts2Ways = distanceOfLts2Ways;
+    }
+
+    public float getLts2WaysPercentage() {
+        return lts2WaysPercentage;
+    }
+
+    public void setLts2WaysPercentage(float lts2WaysPercentage) {
+        this.lts2WaysPercentage = lts2WaysPercentage;
+    }
+
+    public double getDistanceOfLts3Ways() {
+        return distanceOfLts3Ways;
+    }
+
+    public void setDistanceOfLts3Ways(double distanceOfLts3Ways) {
+        this.distanceOfLts3Ways = distanceOfLts3Ways;
+    }
+
+    public float getLts3WaysPercentage() {
+        return lts3WaysPercentage;
+    }
+
+    public void setLts3WaysPercentage(float lts3WaysPercentage) {
+        this.lts3WaysPercentage = lts3WaysPercentage;
+    }
+
+    public double getDistanceOfLts4Ways() {
+        return distanceOfLts4Ways;
+    }
+
+    public void setDistanceOfLts4Ways(double distanceOfLts4Ways) {
+        this.distanceOfLts4Ways = distanceOfLts4Ways;
+    }
+
+    public float getLts4WaysPercentage() {
+        return lts4WaysPercentage;
+    }
+
+    public void setLts4WaysPercentage(float lts4WaysPercentage) {
+        this.lts4WaysPercentage = lts4WaysPercentage;
     }
 }

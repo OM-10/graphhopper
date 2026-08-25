@@ -19,6 +19,9 @@ package com.graphhopper.routing;
 
 import com.carrotsearch.hppc.IntArrayList;
 import com.carrotsearch.hppc.IntIndexedContainer;
+import com.graphhopper.routing.ev.EncodedValueLookup;
+import com.graphhopper.routing.ev.IntEncodedValue;
+import com.graphhopper.routing.ev.LTSRating;
 import com.graphhopper.storage.Graph;
 import com.graphhopper.storage.NodeAccess;
 import com.graphhopper.util.EdgeIterator;
@@ -270,6 +273,14 @@ public class Path {
      * @return the geometry of this path
      */
     public PointList calcPoints() {
+        return calcPoints(null);
+    }
+
+    /**
+     * Like {@link #calcPoints()}, and when {@code evLookup} contains the {@code lts} encoded value,
+     * each geometry point is stamped with that edge's LTS rating (CRANC-compatible per-point LTS).
+     */
+    public PointList calcPoints(EncodedValueLookup evLookup) {
         final PointList points = new PointList(edgeIds.size() + 1, nodeAccess.is3D());
         if (edgeIds.isEmpty()) {
             if (isFound()) {
@@ -278,14 +289,33 @@ public class Path {
             return points;
         }
 
+        final IntEncodedValue ltsEnc = (evLookup != null && evLookup.hasEncodedValue(LTSRating.KEY))
+                ? evLookup.getIntEncodedValue(LTSRating.KEY) : null;
+
         int tmpNode = getFromNode();
-        points.add(nodeAccess, tmpNode);
+        if (ltsEnc != null) {
+            // Match CRANC: orient first edge using fromNode
+            EdgeIteratorState firstEdge = graph.getEdgeIteratorState(edgeIds.get(0), tmpNode);
+            if (firstEdge == null)
+                firstEdge = graph.getEdgeIteratorState(edgeIds.get(0), Integer.MIN_VALUE);
+            int lts = firstEdge == null ? 0 : firstEdge.get(ltsEnc);
+            points.addWithLTS(nodeAccess, tmpNode, lts);
+        } else {
+            points.add(nodeAccess, tmpNode);
+        }
         forEveryEdge(new EdgeVisitor() {
             @Override
             public void next(EdgeIteratorState eb, int index, int prevEdgeId) {
                 PointList pl = eb.fetchWayGeometry(FetchMode.PILLAR_AND_ADJ);
-                for (int j = 0; j < pl.size(); j++) {
-                    points.add(pl, j);
+                if (ltsEnc != null) {
+                    int lts = eb.get(ltsEnc);
+                    for (int j = 0; j < pl.size(); j++) {
+                        points.addWithLTS(pl, j, lts);
+                    }
+                } else {
+                    for (int j = 0; j < pl.size(); j++) {
+                        points.add(pl, j);
+                    }
                 }
             }
 

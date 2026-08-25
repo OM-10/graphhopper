@@ -107,6 +107,11 @@ public class PointList implements Iterable<GHPoint3D>, PointAccess {
         }
 
         @Override
+        public double getLTS(int index) {
+            throw new UnsupportedOperationException("cannot access EMPTY PointList");
+        }
+
+        @Override
         public void reverse() {
             throw new UnsupportedOperationException("cannot change EMPTY PointList");
         }
@@ -133,6 +138,7 @@ public class PointList implements Iterable<GHPoint3D>, PointAccess {
     private double[] latitudes;
     private double[] longitudes;
     private double[] elevations;
+    private double[] lts;
     private boolean isImmutable = false;
     private LineString cachedLineString;
 
@@ -143,6 +149,7 @@ public class PointList implements Iterable<GHPoint3D>, PointAccess {
     public PointList(int cap, boolean is3D) {
         latitudes = new double[cap];
         longitudes = new double[cap];
+        lts = new double[cap];
         this.is3D = is3D;
         if (is3D)
             elevations = new double[cap];
@@ -183,6 +190,20 @@ public class PointList implements Iterable<GHPoint3D>, PointAccess {
             throw new IllegalStateException("This is a 2D list we cannot store elevation: " + ele);
     }
 
+    public void setWithLTS(int index, double lat, double lon, double ele, double ltsValue) {
+        ensureMutability();
+        if (index >= size)
+            throw new ArrayIndexOutOfBoundsException("index has to be smaller than size " + size);
+
+        latitudes[index] = lat;
+        longitudes[index] = lon;
+        lts[index] = ltsValue;
+        if (is3D)
+            elevations[index] = ele;
+        else if (!Double.isNaN(ele))
+            throw new IllegalStateException("This is a 2D list we cannot store elevation: " + ele);
+    }
+
     private void incCap(int newSize) {
         if (newSize <= latitudes.length)
             return;
@@ -192,6 +213,7 @@ public class PointList implements Iterable<GHPoint3D>, PointAccess {
             cap = 15;
         latitudes = Arrays.copyOf(latitudes, cap);
         longitudes = Arrays.copyOf(longitudes, cap);
+        lts = Arrays.copyOf(lts, cap);
         if (is3D)
             elevations = Arrays.copyOf(elevations, cap);
     }
@@ -215,11 +237,28 @@ public class PointList implements Iterable<GHPoint3D>, PointAccess {
         size = newSize;
     }
 
+    public void addWithLTS(double lat, double lon, int ltsLevel) {
+        add(lat, lon);
+        lts[size - 1] = ltsLevel;
+    }
+
+    public void addWithLTS(double lat, double lon, double ele, int ltsLevel) {
+        add(lat, lon, ele);
+        lts[size - 1] = ltsLevel;
+    }
+
     public void add(PointAccess nodeAccess, int index) {
         if (is3D)
             add(nodeAccess.getLat(index), nodeAccess.getLon(index), nodeAccess.getEle(index));
         else
             add(nodeAccess.getLat(index), nodeAccess.getLon(index));
+    }
+
+    public void addWithLTS(PointAccess nodeAccess, int index, int ltsLevel) {
+        if (is3D)
+            addWithLTS(nodeAccess.getLat(index), nodeAccess.getLon(index), nodeAccess.getEle(index), ltsLevel);
+        else
+            addWithLTS(nodeAccess.getLat(index), nodeAccess.getLon(index), ltsLevel);
     }
 
     public void add(GHPoint point) {
@@ -237,6 +276,7 @@ public class PointList implements Iterable<GHPoint3D>, PointAccess {
             int tmp = size + i;
             latitudes[tmp] = points.getLat(i);
             longitudes[tmp] = points.getLon(i);
+            lts[tmp] = points.getLTS(i);
             if (is3D)
                 elevations[tmp] = points.getEle(i);
         }
@@ -263,6 +303,14 @@ public class PointList implements Iterable<GHPoint3D>, PointAccess {
             throw new ArrayIndexOutOfBoundsException(ERR_MSG + " index:" + index + ", size:" + size);
 
         return latitudes[index];
+    }
+
+    @Override
+    public double getLTS(int index) {
+        if (index >= size)
+            throw new ArrayIndexOutOfBoundsException(ERR_MSG + " index:" + index + ", size:" + size);
+
+        return lts[index];
     }
 
     @Override
@@ -311,6 +359,10 @@ public class PointList implements Iterable<GHPoint3D>, PointAccess {
                 elevations[i] = elevations[swapIndex];
                 elevations[swapIndex] = tmp;
             }
+
+            tmp = lts[i];
+            lts[i] = lts[swapIndex];
+            lts[swapIndex] = tmp;
         }
     }
 
@@ -425,11 +477,11 @@ public class PointList implements Iterable<GHPoint3D>, PointAccess {
         PointList clonePL = new PointList(size(), is3D());
         if (is3D())
             for (int i = 0; i < size(); i++) {
-                clonePL.add(this.getLat(i), this.getLon(i), this.getEle(i));
+                clonePL.addWithLTS(this.getLat(i), this.getLon(i), this.getEle(i), (int) this.getLTS(i));
             }
         else
             for (int i = 0; i < size(); i++) {
-                clonePL.add(this.getLat(i), this.getLon(i));
+                clonePL.addWithLTS(this.getLat(i), this.getLon(i), (int) this.getLTS(i));
             }
         if (reverse)
             clonePL.reverse();
@@ -463,6 +515,7 @@ public class PointList implements Iterable<GHPoint3D>, PointAccess {
         copyPL.isImmutable = isImmutable();
         System.arraycopy(thisPL.latitudes, from, copyPL.latitudes, 0, len);
         System.arraycopy(thisPL.longitudes, from, copyPL.longitudes, 0, len);
+        System.arraycopy(thisPL.lts, from, copyPL.lts, 0, len);
         if (is3D())
             System.arraycopy(thisPL.elevations, from, copyPL.elevations, 0, len);
         return copyPL;

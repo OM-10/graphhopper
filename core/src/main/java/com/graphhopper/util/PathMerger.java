@@ -21,15 +21,22 @@ import com.graphhopper.ResponsePath;
 import com.graphhopper.routing.InstructionsFromEdges;
 import com.graphhopper.routing.Path;
 import com.graphhopper.routing.ev.EncodedValueLookup;
+import com.graphhopper.routing.ev.IntEncodedValue;
+import com.graphhopper.routing.ev.LTSRating;
 import com.graphhopper.routing.weighting.Weighting;
 import com.graphhopper.storage.Graph;
 import com.graphhopper.util.details.PathDetailsBuilderFactory;
 import com.graphhopper.util.details.PathDetailsFromEdges;
 import com.graphhopper.util.exceptions.ConnectionNotFoundException;
 
+import com.carrotsearch.hppc.cursors.IntCursor;
+
+import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * This class merges multiple {@link Path} objects into one continuous object that
@@ -106,6 +113,7 @@ public class PathMerger {
         PointList fullPoints = PointList.EMPTY;
         List<String> description = new ArrayList<>();
         List<Integer> wayPointIndices = new ArrayList<>();
+        double ltsTotalDistance = 0;
         for (int pathIndex = 0; pathIndex < paths.size(); pathIndex++) {
             Path path = paths.get(pathIndex);
             if (!path.isFound()) {
@@ -132,7 +140,7 @@ public class PathMerger {
 
             }
             if (calcPoints || enableInstructions) {
-                PointList tmpPoints = path.calcPoints();
+                PointList tmpPoints = path.calcPoints(evLookup);
                 if (fullPoints.isEmpty())
                     fullPoints = new PointList(tmpPoints.size(), tmpPoints.is3D());
 
@@ -149,8 +157,14 @@ public class PathMerger {
                 origPoints = fullPoints.size();
             }
 
+            if (evLookup.hasEncodedValue(LTSRating.KEY))
+                ltsTotalDistance += addLtsDistances(path, responsePath, evLookup);
+
             allFound = allFound && path.isFound();
         }
+
+        if (evLookup.hasEncodedValue(LTSRating.KEY))
+            finalizeLtsPercentages(responsePath, ltsTotalDistance);
 
         if (!fullPoints.isEmpty() && fullPoints.is3D)
             calcAscendDescend(responsePath, fullPoints);
@@ -260,5 +274,54 @@ public class PathMerger {
 
     public void setFavoredHeading(double favoredHeading) {
         this.favoredHeading = favoredHeading;
+    }
+
+    private double addLtsDistances(Path path, ResponsePath responsePath, EncodedValueLookup evLookup) {
+        IntEncodedValue ltsEnc = evLookup.getIntEncodedValue(LTSRating.KEY);
+        Set<Integer> seenEdges = new HashSet<>();
+        double lts1Total = 0;
+        double lts2Total = 0;
+        double lts3Total = 0;
+        double lts4Total = 0;
+        double ltsCounter = 0;
+
+        for (IntCursor edge : path.getEdges()) {
+            int edgeKey = edge.value;
+            if (edgeKey == 0 || !seenEdges.add(edgeKey))
+                continue;
+
+            EdgeIteratorState edgeState = graph.getEdgeIteratorStateForKey(edgeKey);
+            if (edgeState == null)
+                continue;
+
+            double edgeDistance = edgeState.getDistance();
+            int ltsRating = edgeState.get(ltsEnc);
+            if (ltsRating == 1)
+                lts1Total += edgeDistance;
+            else if (ltsRating == 2)
+                lts2Total += edgeDistance;
+            else if (ltsRating == 3)
+                lts3Total += edgeDistance;
+            else if (ltsRating == 4)
+                lts4Total += edgeDistance;
+            ltsCounter += edgeDistance;
+        }
+
+        responsePath.setDistanceOfLts1Ways(responsePath.getDistanceOfLts1Ways() + lts1Total);
+        responsePath.setDistanceOfLts2Ways(responsePath.getDistanceOfLts2Ways() + lts2Total);
+        responsePath.setDistanceOfLts3Ways(responsePath.getDistanceOfLts3Ways() + lts3Total);
+        responsePath.setDistanceOfLts4Ways(responsePath.getDistanceOfLts4Ways() + lts4Total);
+        return ltsCounter;
+    }
+
+    private void finalizeLtsPercentages(ResponsePath responsePath, double ltsCounter) {
+        if (ltsCounter <= 0)
+            return;
+
+        DecimalFormat decfor = new DecimalFormat("0.00");
+        responsePath.setLts1WaysPercentage(Float.parseFloat(decfor.format((responsePath.getDistanceOfLts1Ways() / ltsCounter) * 100)));
+        responsePath.setLts2WaysPercentage(Float.parseFloat(decfor.format((responsePath.getDistanceOfLts2Ways() / ltsCounter) * 100)));
+        responsePath.setLts3WaysPercentage(Float.parseFloat(decfor.format((responsePath.getDistanceOfLts3Ways() / ltsCounter) * 100)));
+        responsePath.setLts4WaysPercentage(Float.parseFloat(decfor.format((responsePath.getDistanceOfLts4Ways() / ltsCounter) * 100)));
     }
 }

@@ -31,6 +31,7 @@ import com.graphhopper.reader.dem.ElevationProvider;
 import com.graphhopper.routing.OSMReaderConfig;
 import com.graphhopper.routing.ev.Country;
 import com.graphhopper.routing.ev.EdgeIntAccess;
+import com.graphhopper.routing.ev.RoadJunction;
 import com.graphhopper.routing.ev.State;
 import com.graphhopper.routing.util.AreaIndex;
 import com.graphhopper.routing.util.CustomArea;
@@ -40,6 +41,7 @@ import com.graphhopper.routing.util.parsers.RestrictionSetter;
 import com.graphhopper.search.KVStorage;
 import com.graphhopper.storage.BaseGraph;
 import com.graphhopper.storage.IntsRef;
+import com.graphhopper.storage.JunctionNodeDetails;
 import com.graphhopper.storage.NodeAccess;
 import com.graphhopper.storage.TurnCostStorage;
 import com.graphhopper.util.*;
@@ -153,6 +155,8 @@ public class OSMReader {
 
         if (!baseGraph.isInitialized())
             throw new IllegalStateException("BaseGraph must be initialize before we can read OSM");
+
+        JunctionNodeDetails.INSTANCE.clear();
 
         WaySegmentParser waySegmentParser = new WaySegmentParser.Builder(baseGraph.getNodeAccess(), baseGraph.getDirectory())
                 .setWayFilter(this::acceptWay)
@@ -308,6 +312,9 @@ public class OSMReader {
             throw new AssertionError("Dimension does not match for pointList vs. nodeAccess " + pointList.getDimension() + " <-> " + nodeAccess.getDimension());
         if (pointList.size() != nodeTags.size())
             throw new AssertionError("there should be as many maps of node tags as there are points. node tags: " + nodeTags.size() + ", points: " + pointList.size());
+
+        registerJunctionNode(fromIndex, nodeTags.get(0));
+        registerJunctionNode(toIndex, nodeTags.get(nodeTags.size() - 1));
 
         if (pointList.is3D()) {
             // fill in all elevations (deferred from node scanning for cache-friendliness in elevation provider)
@@ -681,6 +688,12 @@ public class OSMReader {
     void putRelFlagsMap(long osmId, IntsRef relFlags) {
         long relFlagsAsLong = ((long) relFlags.ints[1] << 32) | (relFlags.ints[0] & 0xFFFFFFFFL);
         osmWayIdToRelationFlagsMap.put(osmId, relFlagsAsLong);
+    }
+
+    private void registerJunctionNode(int nodeIndex, Map<String, Object> tags) {
+        RoadJunction junction = RoadJunction.fromNodeTags(tags);
+        if (junction != null)
+            JunctionNodeDetails.INSTANCE.put(nodeIndex, junction);
     }
 
     @Override

@@ -63,4 +63,10 @@ public interface PointAccess {
      * Returns the elevation of the specified nodeId.
      */
     double getEle(int nodeId);
+
+    /**
+     * Returns the LTS (Level of Traffic Stress) value at the specified index.
+     * Node-backed implementations that do not store LTS return 0.
+     */
+    double getLTS(int index);
 }

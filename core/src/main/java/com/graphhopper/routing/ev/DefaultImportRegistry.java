@@ -112,6 +112,16 @@ public class DefaultImportRegistry implements ImportRegistry {
                     (lookup, props) -> new OrientationCalculator(
                             lookup.getDecimalEncodedValue(Orientation.KEY))
             );
+        else if (AadtVolume.KEY.equals(name))
+            return ImportUnit.create(name, props -> AadtVolume.create(),
+                    (lookup, props) -> new OSMAadtVolumeParser(
+                            lookup.getDecimalEncodedValue(AadtVolume.KEY))
+            );
+        else if (LTSRating.KEY.equals(name))
+            return ImportUnit.create(name, props -> LTSRating.create(),
+                    (lookup, props) -> new OSMLtsRatingParser(
+                            lookup.getIntEncodedValue(LTSRating.KEY))
+            );
         else if (Surface.KEY.equals(name))
             return ImportUnit.create(name, props -> Surface.create(),
                     (lookup, props) -> new OSMSurfaceParser(
@@ -284,6 +294,21 @@ public class DefaultImportRegistry implements ImportRegistry {
                     MountainBikeAccessParser::new,
                     "roundabout"
             );
+        else if (VehicleAccess.key("eac").equals(name))
+            return ImportUnit.create(name, props -> VehicleAccess.create("eac"),
+                    EACBikeAccessParser::new,
+                    "roundabout"
+            );
+        else if (VehicleAccess.key("ibc").equals(name))
+            return ImportUnit.create(name, props -> VehicleAccess.create("ibc"),
+                    IBCBikeAccessParser::new,
+                    "roundabout"
+            );
+        else if (VehicleAccess.key("saf").equals(name))
+            return ImportUnit.create(name, props -> VehicleAccess.create("saf"),
+                    SAFBikeAccessParser::new,
+                    "roundabout"
+            );
         else if (VehicleAccess.key("foot").equals(name))
             return ImportUnit.create(name, props -> VehicleAccess.create("foot"),
                     FootAccessParser::new);
@@ -313,6 +338,24 @@ public class DefaultImportRegistry implements ImportRegistry {
                     (lookup, props) -> new MountainBikeAverageSpeedParser(lookup),
                     Smoothness.KEY
             );
+        else if (VehicleSpeed.key("eac").equals(name))
+            return ImportUnit.create(name, props -> new DecimalEncodedValueImpl(
+                            name, props.getInt("speed_bits", 4), props.getDouble("speed_factor", 2), false),
+                    (lookup, props) -> new EACBikeAverageSpeedParser(lookup),
+                    Smoothness.KEY
+            );
+        else if (VehicleSpeed.key("ibc").equals(name))
+            return ImportUnit.create(name, props -> new DecimalEncodedValueImpl(
+                            name, props.getInt("speed_bits", 4), props.getDouble("speed_factor", 2), false),
+                    (lookup, props) -> new IBCBikeAverageSpeedParser(lookup),
+                    Smoothness.KEY
+            );
+        else if (VehicleSpeed.key("saf").equals(name))
+            return ImportUnit.create(name, props -> new DecimalEncodedValueImpl(
+                            name, props.getInt("speed_bits", 4), props.getDouble("speed_factor", 2), false),
+                    (lookup, props) -> new SAFBikeAverageSpeedParser(lookup),
+                    Smoothness.KEY
+            );
         else if (VehicleSpeed.key("foot").equals(name))
             return ImportUnit.create(name, props -> new DecimalEncodedValueImpl(
                             name, props.getInt("speed_bits", 4), props.getDouble("speed_factor", 1), false),
@@ -337,6 +380,21 @@ public class DefaultImportRegistry implements ImportRegistry {
             return ImportUnit.create(name, props -> VehiclePriority.create("mtb", 4, PriorityCode.getFactor(1), false),
                     (lookup, props) -> new MountainBikePriorityParser(lookup),
                     VehicleSpeed.key("mtb"), BikeNetwork.KEY, MtbNetwork.KEY
+            );
+        else if (VehiclePriority.key("eac").equals(name))
+            return ImportUnit.create(name, props -> VehiclePriority.create("eac", 4, PriorityCode.getFactor(1), false),
+                    (lookup, props) -> new EACBikePriorityParser(lookup),
+                    VehicleSpeed.key("eac"), BikeNetwork.KEY
+            );
+        else if (VehiclePriority.key("ibc").equals(name))
+            return ImportUnit.create(name, props -> VehiclePriority.create("ibc", 4, PriorityCode.getFactor(1), false),
+                    (lookup, props) -> new IBCBikePriorityParser(lookup),
+                    VehicleSpeed.key("ibc"), BikeNetwork.KEY
+            );
+        else if (VehiclePriority.key("saf").equals(name))
+            return ImportUnit.create(name, props -> VehiclePriority.create("saf", 4, PriorityCode.getFactor(1), false),
+                    (lookup, props) -> new SAFBikePriorityParser(lookup),
+                    VehicleSpeed.key("saf"), BikeNetwork.KEY
             );
         else if (Lit.KEY.equals(name))
             return ImportUnit.create(name, props -> Lit.create(),

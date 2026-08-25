@@ -67,6 +67,15 @@ public class ResponsePathSerializer {
         return sb.toString();
     }
 
+    public static int[] fetchLTSLevels(PointList poly) {
+        int size = poly.size();
+        int[] ltsLevels = new int[size];
+        for (int i = 0; i < size; i++) {
+            ltsLevels[i] = (int) poly.getLTS(i);
+        }
+        return ltsLevels;
+    }
+
     private static void encodeNumber(StringBuilder sb, int num) {
         num = num << 1;
         if (num < 0) {
@@ -108,6 +117,10 @@ public class ResponsePathSerializer {
             if (calcPoints) {
                 jsonPath.putPOJO("bbox", p.calcBBox2D());
                 jsonPath.putPOJO("points", pointsEncoded ? encodePolyline(p.getPoints(), enableElevation, pointsMultiplier) : p.getPoints().toLineString(enableElevation));
+                ArrayNode ltsNode = jsonPath.putArray("lts");
+                for (int ltsLevel : fetchLTSLevels(p.getPoints())) {
+                    ltsNode.add(ltsLevel);
+                }
                 if (enableInstructions) {
                     jsonPath.putPOJO("instructions", p.getInstructions());
                 }

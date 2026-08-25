@@ -200,4 +200,65 @@ public class IsochroneResource {
         return distanceInMeters / DistanceCalcEarth.METERS_PER_DEGREE;
     }
 
+    /**
+     * Programmatic isochrone helper used by {@link AnalysisResource}.
+     *
+     * @param coordinate   "lat,lon" string
+     * @param riderProfile profile name (e.g. ibc, saf)
+     * @param timeLimit    time limit in seconds
+     * @param buckets      number of isochrone buckets
+     * @return one polygon per bucket (largest connected component)
+     */
+    public ArrayList<Polygon> getIsochrone(String coordinate, String riderProfile, Long timeLimit, int buckets) {
+        GHPointParam point = new GHPointParam(coordinate);
+        PMap hintsMap = new PMap();
+        hintsMap.putObject(Parameters.CH.DISABLE, true);
+        hintsMap.putObject(Parameters.Landmark.DISABLE, true);
+
+        String profileName = riderProfile;
+        PMap profileResolverHints = new PMap(hintsMap);
+        profileResolverHints.putObject("profile", profileName);
+        profileName = profileResolver.resolveProfile(profileResolverHints);
+        removeLegacyParameters(hintsMap);
+
+        Profile profile = graphHopper.getProfile(profileName);
+        if (profile == null)
+            throw new IllegalArgumentException("The requested profile '" + profileName + "' does not exist");
+
+        LocationIndex locationIndex = graphHopper.getLocationIndex();
+        BaseGraph graph = graphHopper.getBaseGraph();
+        Weighting weighting = graphHopper.createWeighting(profile, hintsMap);
+        BooleanEncodedValue inSubnetworkEnc = graphHopper.getEncodingManager().getBooleanEncodedValue(Subnetwork.key(profileName));
+        Snap snap = locationIndex.findClosest(point.get().lat, point.get().lon, new DefaultSnapFilter(weighting, inSubnetworkEnc));
+        if (!snap.isValid())
+            throw new IllegalArgumentException("Point not found:" + point);
+
+        QueryGraph queryGraph = QueryGraph.create(graph, snap);
+        TraversalMode traversalMode = profile.hasTurnCosts() ? EDGE_BASED : NODE_BASED;
+        ShortestPathTree shortestPathTree = new ShortestPathTree(queryGraph, queryGraph.wrapWeighting(weighting), false, traversalMode);
+
+        double limit = timeLimit * 1000d;
+        shortestPathTree.setTimeLimit(limit + Math.max(limit * 0.14, 200_000));
+        ToDoubleFunction<ShortestPathTree.IsoLabel> fz = l -> l.time;
+
+        ArrayList<Double> zs = new ArrayList<>();
+        double delta = limit / buckets;
+        for (int i = 0; i < buckets; i++) {
+            zs.add((i + 1) * delta);
+        }
+
+        Triangulator.Result result = triangulator.triangulate(snap, queryGraph, shortestPathTree, fz, degreesFromMeters(0));
+
+        ContourBuilder contourBuilder = new ContourBuilder(result.triangulation);
+        ArrayList<Polygon> isochrones = new ArrayList<>();
+        for (Double z : zs) {
+            logger.info("Building contour z={}", z);
+            MultiPolygon isochrone = contourBuilder.computeIsoline(z, result.seedEdges);
+            Polygon maxPolygon = heuristicallyFindMainConnectedComponent(isochrone,
+                    isochrone.getFactory().createPoint(new Coordinate(point.get().lon, point.get().lat)));
+            isochrones.add(isochrone.getFactory().createPolygon((LinearRing) maxPolygon.getExteriorRing()));
+        }
+        return isochrones;
+    }
+
 }

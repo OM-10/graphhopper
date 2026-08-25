@@ -82,6 +82,13 @@ public final class ShallowImmutablePointList extends PointList {
     }
 
     @Override
+    public double getLTS(int index) {
+        if (index > size())
+            throw new ArrayIndexOutOfBoundsException(ERR_MSG + " index:" + index + ", size:" + size());
+        return wrappedPointList.getLTS(fromOffset + index);
+    }
+
+    @Override
     public void setElevation(int index, double ele) {
         wrappedPointList.setElevation(fromOffset + index, ele);
     }
@@ -127,6 +134,11 @@ public final class ShallowImmutablePointList extends PointList {
 
     @Override
     public void set(int index, double lat, double lon, double ele) {
+        throw new UnsupportedOperationException(IMMUTABLE_ERR);
+    }
+
+    @Override
+    public void setWithLTS(int index, double lat, double lon, double ele, double ltsValue) {
         throw new UnsupportedOperationException(IMMUTABLE_ERR);
     }
 

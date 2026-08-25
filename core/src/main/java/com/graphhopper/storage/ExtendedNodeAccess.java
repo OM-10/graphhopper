@@ -77,6 +77,13 @@ public class ExtendedNodeAccess implements NodeAccess {
     }
 
     @Override
+    public double getLTS(int nodeId) {
+        if (isAdditionalNode(nodeId))
+            return additionalNodes.getLTS(nodeId - firstAdditionalNodeId);
+        return nodeAccess.getLTS(nodeId);
+    }
+
+    @Override
     public int getTurnCostIndex(int nodeId) {
         if (isAdditionalNode(nodeId))
             return 0;

@@ -179,9 +179,26 @@ public abstract class BikeCommonAverageSpeedParser extends AbstractAverageSpeedP
             }
         }
 
+        speed = applyNactoSpeed(way, speed);
         setSpeed(false, edgeId, edgeIntAccess, applyMaxSpeed(way, speed, false));
         if (avgSpeedEnc.isStoreTwoDirections())
             setSpeed(true, edgeId, edgeIntAccess, applyMaxSpeed(way, speed, true));
+    }
+
+    protected final Map<String, Integer> nactoSpeeds = new HashMap<>();
+
+    protected void setNactoSpeeds(String nacto, int speed) {
+        nactoSpeeds.put(nacto, speed);
+    }
+
+    protected double applyNactoSpeed(ReaderWay way, double speed) {
+        String nactoTag = way.getTag("NACTO");
+        if (nactoTag == null || nactoTag.isEmpty())
+            return speed;
+        if (way.hasTag("NACTO", "No Facility"))
+            return speed;
+        Integer nactoSpeed = nactoSpeeds.get(nactoTag);
+        return nactoSpeed != null ? nactoSpeed : speed;
     }
 
     void setHighwaySpeed(String highway, int speed) {

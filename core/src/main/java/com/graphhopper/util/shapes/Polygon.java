@@ -108,6 +108,19 @@ public class Polygon implements Shape {
         return rectangle;
     }
 
+    public static Polygon parsePoints(String str) {
+        String[] parts = str.split(",");
+        if (parts.length < 6 || parts.length % 2 != 0)
+            throw new IllegalArgumentException("Invalid polygon: " + str);
+        double[] lats = new double[parts.length / 2];
+        double[] lons = new double[parts.length / 2];
+        for (int i = 0; i < parts.length; i += 2) {
+            lats[i / 2] = Double.parseDouble(parts[i]);
+            lons[i / 2] = Double.parseDouble(parts[i + 1]);
+        }
+        return new Polygon(lats, lons);
+    }
+
     @Override
     public String toString() {
         return "polygon (" + prepPolygon.getGeometry().getNumPoints() + " points," + prepPolygon.getGeometry().getNumGeometries() + " geometries)";

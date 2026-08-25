@@ -133,7 +133,7 @@ public abstract class BikeCommonPriorityParser implements TagParser {
         if (cyclewayValues.contains("track")) {
             weightToPrioMap.put(100d, VERY_NICE);
         } else if (Stream.of("lane", "opposite_track", "shared_lane", "share_busway", "shoulder").anyMatch(cyclewayValues::contains)) {
-            PriorityCode current = weightToPrioMap.lastEntry().getValue();
+            PriorityCode current = weightToPrioMap.isEmpty() ? UNCHANGED : weightToPrioMap.lastEntry().getValue();
             if (current.getValue() < PREFER.getValue())
                 weightToPrioMap.put(100d, current.better());
         } else if (pushingSectionsHighways.contains(highway) || "parking_aisle".equals(way.getTag("service"))) {

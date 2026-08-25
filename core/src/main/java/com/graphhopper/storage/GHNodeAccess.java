@@ -69,6 +69,11 @@ class GHNodeAccess implements NodeAccess {
     }
 
     @Override
+    public final double getLTS(int nodeId) {
+        return 0;
+    }
+
+    @Override
     public final void setTurnCostIndex(int index, int turnCostIndex) {
         if (store.withTurnCosts()) {
             // todo: remove ensure?
